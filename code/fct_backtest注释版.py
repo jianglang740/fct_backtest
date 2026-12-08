@@ -14,12 +14,18 @@ Created on Tue Dec  2 13:40:27 2025
 ###############################################################################
 #### import ####
 
+import os
+
 import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
 from scipy import stats
 import warnings
 warnings.filterwarnings('ignore')
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+OUTPUT_PATH = os.path.join(ROOT, '图片', '无冗余版', '单因子回测统计结果.xlsx')
 
 plt.rcParams['font.sans-serif'] = ['Arial Unicode MS'] #Arial Unicode MS
 plt.rcParams['axes.unicode_minus'] = False
@@ -388,6 +394,7 @@ def generate_summary_statistics(perform_, output_path='因子回测统计结果.
     summary_df = pd.DataFrame(summary_data) #将汇总统计数据列表转换为DataFrame，列名为持有期(天)、因子方向、IC、ICIR、累计收益率、年化收益率、最大回撤和夏普比率
     
     try:
+        os.makedirs(os.path.dirname(output_path), exist_ok=True)
         with pd.ExcelWriter(output_path, engine='openpyxl') as writer:
             summary_df.to_excel(writer, sheet_name='汇总统计', index=False) #将汇总统计数据写入Excel文件的“汇总统计”工作表中，不包含索引列
             
@@ -535,13 +542,13 @@ def plot_factor_performance(perfor_):
 #### data & fct ####
 
 #### 读取数据 ####
-price_data = pd.read_parquet('price_data.parquet')
+price_data = pd.read_parquet(os.path.join(HERE, 'price_data.parquet'))
 
 #### 构建因子 ####
 
 
 #### 添加因子 ####
-fct_df = pd.read_parquet('fct_df.parquet')
+fct_df = pd.read_parquet(os.path.join(HERE, 'fct_df.parquet'))
 factor_names = fct_df.columns
 price_data = pd.concat([price_data,fct_df],axis=1,join='inner') # 将因子数据与价格数据合并，只保留两者共有的股票和日期，确保数据对齐，避免因缺失值导致的计算错误
 #把 fct_df 的所有列，直接横向追加到 price_data右边，结果重新赋值给 price_data 覆盖原数据
@@ -562,7 +569,7 @@ print('*******************')
 print(price_data)
 results = factor_analysis(factor_df, price_data, periods=(1, 5, 10, 20), quantiles=10)
 performance = analyze_factor_performance(results)
-summary_df = generate_summary_statistics(performance, '单因子回测统计结果.xlsx')
+summary_df = generate_summary_statistics(performance, OUTPUT_PATH)
 
 print("\n=== 详细统计结果汇总 ===")
 print(summary_df.to_string(index=False, float_format='%.4f'))
